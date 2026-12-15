@@ -5,7 +5,7 @@
 desktop_ubuntu_wallpaper: ""
 
 # Ubuntu Dock's maximum icon size in pixels (Ubuntu's default is 48).
-desktop_ubuntu_dock_icon_size: 20
+desktop_ubuntu_dock_icon_size: 30
 
 # Stock favourites taken off the dock on every run, by desktop file basename.
 # Each app is listed under every name its desktop file has had.

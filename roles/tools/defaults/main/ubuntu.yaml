@@ -17,6 +17,7 @@ tools_ubuntu_apt_packages_by_profile:
     - ipcalc
     - jq
     - nmap
+    - curl
   vr:
     - openjdk-25-jdk
     - wireshark
