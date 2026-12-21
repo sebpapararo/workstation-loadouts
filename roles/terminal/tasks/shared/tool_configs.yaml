@@ -1,0 +1,45 @@
+---
+# Debian family: bat and fd install as batcat and fdfind under /usr/bin.
+- name: Create the config directories for bat, fd, ripgrep and tealdeer
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - bat
+    - fd
+    - ripgrep
+    - tealdeer
+
+- name: Copy the bat, fd, ripgrep and tealdeer configs
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: bat_config, dest: bat/config }
+    - { src: fd_ignore, dest: fd/ignore }
+    - { src: ripgreprc, dest: ripgrep/ripgreprc }
+    - { src: tealdeer_config.toml, dest: tealdeer/config.toml }
+
+# The aliases cover interactive use; these make "bat" and "fd" work in scripts
+# and fzf previews too. ~/.local/bin is on PATH from the next login.
+- name: Create ~/.local/bin
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: Link bat and fd to their Debian names
+  ansible.builtin.file:
+    src: "/usr/bin/{{ item.src }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item.dest }}"
+    state: link
+  loop:
+    - { src: batcat, dest: bat }
+    - { src: fdfind, dest: fd }
+
+- name: Download the tldr pages
+  ansible.builtin.command:
+    cmd: tldr --update
+    creates: "{{ ansible_facts['env']['HOME'] }}/.cache/tealdeer/tldr-pages"

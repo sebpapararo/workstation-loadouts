@@ -1,0 +1,9 @@
+---
+# Kali recipe for the desktop role.
+- name: Xfce wallpaper and panel launchers
+  ansible.builtin.import_tasks: kali/panel.yaml
+  tags: panel
+
+- name: Clipboard history on Super+V
+  ansible.builtin.import_tasks: kali/clipman.yaml
+  tags: clipman

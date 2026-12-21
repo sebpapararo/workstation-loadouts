@@ -1,0 +1,16 @@
+---
+- name: Install Clipman
+  become: true
+  ansible.builtin.apt:
+    state: present
+    update_cache: true
+    pkg: "{{ desktop_kali_clipman_apt_packages }}"
+
+# Custom shortcuts live under /commands/custom (Xfce copies the defaults there
+# on first login); xfsettingsd picks the change up straight away.
+- name: Open the clipboard history with {{ desktop_kali_clipman_shortcut }}
+  community.general.xfconf:
+    channel: xfce4-keyboard-shortcuts
+    property: "/commands/custom/{{ desktop_kali_clipman_shortcut }}"
+    value_type: string
+    value: xfce4-clipman-history

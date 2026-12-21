@@ -1,0 +1,19 @@
+---
+# Ubuntu (GNOME) data for the desktop role, read by ubuntu/dock.yaml.
+
+# Empty keeps Ubuntu's stock wallpaper.
+desktop_ubuntu_wallpaper: ""
+
+# Ubuntu Dock's maximum icon size in pixels (Ubuntu's default is 48).
+desktop_ubuntu_dock_icon_size: 30
+
+# Stock favourites taken off the dock on every run, by desktop file basename.
+# Each app is listed under every name its desktop file has had.
+desktop_ubuntu_dock_removed_apps:
+  - snap-store_snap-store.desktop  # App Center
+  - yelp.desktop                   # Help
+  - org.gnome.Yelp.desktop         # Help
+
+# Corner where the desktop icons extension (DING) places new icons:
+# top-left, top-right, bottom-left or bottom-right.
+desktop_ubuntu_icons_start_corner: top-left

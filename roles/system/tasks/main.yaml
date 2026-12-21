@@ -1,28 +1,10 @@
 ---
-- name: APT configuration and upgrade
-  ansible.builtin.import_tasks: apt.yaml
-  tags: upgrade
+# Dispatcher: each platform's main.yaml is its complete recipe for this role,
+# built from its own files and the reusable ones in shared/.
+- name: Kali
+  ansible.builtin.import_tasks: kali/main.yaml
+  when: target_platform == 'kali'
 
-- name: Regional settings (locale, keyboard, timezone)
-  ansible.builtin.import_tasks: regional.yaml
-  tags: regional
-
-- name: Autologin configuration
-  ansible.builtin.import_tasks: autologin.yaml
-  tags: autologin
-
-- name: XFCE power and screensaver settings
-  ansible.builtin.import_tasks: xfce.yaml
-  tags: xfce
-
-- name: Home directory cleanup
-  ansible.builtin.import_tasks: cleanup.yaml
-  tags: cleanup
-
-- name: Enable shared folders
-  ansible.builtin.import_tasks: shared_folder.yaml
-  tags: shared_folder
-
-- name: Configure Git defaults
-  ansible.builtin.import_tasks: git.yaml
-  tags: git
+- name: Ubuntu
+  ansible.builtin.import_tasks: ubuntu/main.yaml
+  when: target_platform == 'ubuntu'

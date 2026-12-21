@@ -1,0 +1,73 @@
+---
+# Kali packages awscli and kubectl; Ubuntu's archive has neither, so install
+# them from upstream instead.
+
+# pkgs.k8s.io has one repository per Kubernetes minor version: follow the
+# current stable one, like the other latest-release lookups in this role.
+- name: Get the latest stable Kubernetes version
+  ansible.builtin.uri:
+    url: https://dl.k8s.io/release/stable.txt
+    return_content: true
+  register: tools_kubernetes_release
+  changed_when: false
+
+- name: Extract the Kubernetes minor version into a variable
+  ansible.builtin.set_fact:
+    tools_kubernetes_minor: "{{ tools_kubernetes_release.content | trim | regex_replace('^(v[0-9]+\\.[0-9]+)\\..*$', '\\1') }}"
+
+- name: Add Kubernetes signing key
+  become: true
+  ansible.builtin.get_url:
+    url: "https://pkgs.k8s.io/core:/stable:/{{ tools_kubernetes_minor }}/deb/Release.key"
+    dest: /etc/apt/keyrings/kubernetes.asc
+    mode: "0644"
+
+- name: Add Kubernetes APT repository
+  become: true
+  ansible.builtin.deb822_repository:
+    name: kubernetes
+    types: deb
+    uris: "https://pkgs.k8s.io/core:/stable:/{{ tools_kubernetes_minor }}/deb/"
+    suites: /
+    signed_by: /etc/apt/keyrings/kubernetes.asc
+    state: present
+
+- name: Install kubectl
+  become: true
+  ansible.builtin.apt:
+    name: kubectl
+    state: present
+    update_cache: true
+
+- name: Check for an existing install of the AWS CLI
+  ansible.builtin.stat:
+    path: /usr/local/bin/aws
+  register: tools_awscli_installed
+
+- name: Install the AWS CLI
+  when: not tools_awscli_installed.stat.exists
+  block:
+    - name: Install unzip to extract the AWS CLI installer
+      become: true
+      ansible.builtin.apt:
+        name: unzip
+        state: present
+
+    - name: Download and extract the AWS CLI installer
+      ansible.builtin.unarchive:
+        src: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+        dest: /tmp
+        remote_src: true
+
+    - name: Run the AWS CLI installer
+      become: true
+      ansible.builtin.command:
+        cmd: /tmp/aws/install
+        creates: /usr/local/bin/aws
+
+# Outside the block so an installer left behind by an interrupted run is still
+# cleaned up on the next pass.
+- name: Clean up the AWS CLI installer
+  ansible.builtin.file:
+    path: /tmp/aws
+    state: absent

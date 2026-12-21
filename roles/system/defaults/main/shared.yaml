@@ -1,0 +1,14 @@
+---
+# Cross-platform data for the system role. <platform>.yaml holds
+# system_<platform>_* data, which the plain variables below select by
+# target_platform.
+
+# Regional settings applied by shared/regional.yaml (and, on GNOME, the
+# keyboard layout in ubuntu/gnome.yaml).
+system_locale: en_GB.UTF-8
+system_language: en_GB:en
+system_keyboard_layout: gb
+system_keyboard_model: pc105
+system_timezone: Europe/London
+
+system_apt_packages: "{{ lookup('vars', 'system_' ~ target_platform ~ '_apt_packages', default=[]) }}"

@@ -15,11 +15,13 @@ jobs:
         with:
           python-version: "3.14"
 
+      # Pinned to the major versions the playbook is tested with, so a new
+      # release (new lint rules, removed module options) can't break CI unannounced.
       - name: Install ansible
-        run: pipx install ansible
+        run: pipx install 'ansible>=15.1,<16'
 
       - name: Install ansible-lint
-        run: pipx inject --include-apps ansible ansible-lint
+        run: pipx inject --include-apps ansible 'ansible-lint>=26.11,<27'
 
       - name: Run ansible-lint
         run: ansible-lint

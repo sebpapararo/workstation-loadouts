@@ -1,0 +1,24 @@
+---
+terminal_apt_packages:
+  - bat
+  - fd-find
+  - ripgrep
+  - fzf
+  - eza
+  - btop
+  # tldr: short worked examples per command. shared/tool_configs.yaml fetches
+  # its pages and turns on auto-update.
+  - tealdeer
+  - hexyl
+  # Renders Markdown in the terminal: glow README.md
+  - glow
+  - xh
+  - vim
+  - zsh
+  # Sourced by Kali's stock .zshrc, and by ubuntu/shell.yaml on Ubuntu.
+  - zsh-syntax-highlighting
+  - zsh-autosuggestions
+  # "Fira Code", the family the Zellij config and Ghidra theme use. Kali ships
+  # it by default; Ubuntu doesn't. The Nerd Font in shared/fonts.yaml registers
+  # as "FiraCode Nerd Font", a different family.
+  - fonts-firacode

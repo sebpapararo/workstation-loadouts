@@ -1,0 +1,83 @@
+---
+# Kali data for the tools role; shared.yaml selects it by target_platform.
+
+# Installed from Kali's own repositories plus the third-party repositories
+# registered at the top of shared/apt.yaml.
+tools_kali_apt_packages_by_profile:
+  minimal:
+    - build-essential
+    - cmake
+    - cyberchef
+    - flameshot
+    - goshs
+    - ipcalc
+    - jq
+    - name-that-hash
+    - nmap
+    - xrdp
+  web:
+    - bruno
+    - feroxbuster
+    - gowitness
+    - nuclei
+    - sstimap
+    - seclists
+    - wpprobe
+    - xsstrike
+  inf:
+    - ntpsec
+    # Headers cargo needs to build rusthound-ce (shared.yaml's cargo crates),
+    # which has no prebuilt binaries: Kerberos for libgssapi-sys, libclang for
+    # its bindgen step.
+    - libkrb5-dev
+    - libclang-dev
+    - bettercap
+    - bloodhound
+    - cupp
+    - enum4linux-ng
+    - ipmitool
+    - legba
+    - libreadline-dev
+    - lynis
+    - mdns-scan
+    - mongodb-clients
+    - nbtscan-unixwiz
+    - odat
+    - rustscan
+    - seclists
+    - sippts
+    - snmp-mibs-downloader
+  vr:
+    - openjdk-25-jdk
+    - wireshark
+    - clangd
+    - gdb
+    - gdbserver
+    - ghidra
+    - jadx
+    - lldb
+    - ltrace
+    - strace
+  cloud:
+    - awscli
+    - kubectl
+    - trivy
+  code-review:
+    - trivy
+    - tokei
+    - gitleaks
+
+# Kali ships these, but we install better versions elsewhere in the role:
+# burpsuite via kali/burpsuite.yaml, evil-winrm via the gem in kali/gem.yaml.
+tools_kali_apt_packages_absent:
+  - burpsuite
+  - evil-winrm
+
+# Where Kali's ghidra package puts Ghidra, for shared/ghidra.yaml.
+tools_kali_ghidra_install_dir: /usr/share/ghidra
+
+# Kali tracks Debian testing, which Docker has no suite for, so it uses the
+# latest Debian stable one.
+tools_kali_docker_repo:
+  uri: https://download.docker.com/linux/debian
+  suite: trixie

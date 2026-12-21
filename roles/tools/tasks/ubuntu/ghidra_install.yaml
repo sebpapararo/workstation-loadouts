@@ -1,0 +1,60 @@
+---
+# Kali packages Ghidra; Ubuntu's archive doesn't, so install the latest
+# release from GitHub. Each release unpacks to its own /opt/ghidra_<version>_PUBLIC
+# and tools_ubuntu_ghidra_install_dir links to the current one, so a new
+# release is picked up on the next run. Needs a JDK (openjdk-25-jdk, vr list).
+- name: Get the latest Ghidra release from GitHub
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest
+    headers: "{{ tools_github_api_headers }}"
+    return_content: true
+  register: tools_ghidra_release
+  changed_when: false
+
+- name: Find the Ghidra release archive
+  vars:
+    tools_ghidra_asset: "{{ tools_ghidra_release.json.assets | selectattr('name', 'match', '^ghidra_.*_PUBLIC_.*\\.zip$') | first }}"
+  ansible.builtin.set_fact:
+    tools_ghidra_zip_url: "{{ tools_ghidra_asset.browser_download_url }}"
+    # The archive's top-level folder: ghidra_12.0_PUBLIC_20251205.zip holds ghidra_12.0_PUBLIC.
+    tools_ghidra_release_dir: "/opt/{{ tools_ghidra_asset.name | regex_replace('^(ghidra_.*_PUBLIC)_.*$', '\\1') }}"
+
+- name: Download and extract Ghidra
+  become: true
+  ansible.builtin.unarchive:
+    src: "{{ tools_ghidra_zip_url }}"
+    dest: /opt
+    remote_src: true
+    creates: "{{ tools_ghidra_release_dir }}/ghidraRun"
+
+- name: Point the Ghidra install directory at this release
+  become: true
+  ansible.builtin.file:
+    src: "{{ tools_ghidra_release_dir }}"
+    dest: "{{ tools_ubuntu_ghidra_install_dir }}"
+    state: link
+
+# ghidraRun resolves its own path, so it can be run through a symlink.
+- name: Put ghidra on the PATH
+  become: true
+  ansible.builtin.file:
+    src: "{{ tools_ubuntu_ghidra_install_dir }}/ghidraRun"
+    dest: /usr/local/bin/ghidra
+    state: link
+
+# Also the dock launcher (desktop_taskbar_launchers_all in the desktop role).
+- name: Add a Ghidra desktop entry
+  become: true
+  ansible.builtin.copy:
+    dest: /usr/share/applications/ghidra.desktop
+    mode: "0644"
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Ghidra
+      Comment=Software reverse engineering suite
+      Exec={{ tools_ubuntu_ghidra_install_dir }}/ghidraRun
+      Icon={{ tools_ubuntu_ghidra_install_dir }}/support/ghidra.ico
+      Terminal=false
+      Categories=Development;
+      StartupWMClass=ghidra-Ghidra

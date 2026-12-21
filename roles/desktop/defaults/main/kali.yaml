@@ -1,0 +1,33 @@
+---
+# Kali (Xfce) data for the desktop role, read by kali/panel.yaml.
+desktop_kali_apt_packages:
+  - kali-wallpapers-2024
+
+# Clipman, Xfce's clipboard history: kali-desktop-xfce already pulls it in and
+# autostarts its daemon. kali/clipman.yaml binds its history popup to this key.
+desktop_kali_clipman_apt_packages:
+  - xfce4-clipman-plugin
+desktop_kali_clipman_shortcut: <Super>v
+
+desktop_kali_wallpaper: /usr/share/backgrounds/kali/kali-metal-dark-16x9.png
+
+# Kali default panel plugins to remove, as "<id> <type>[ <launcher items>]"
+# (see /etc/xdg/xfce4/panel/default.xml). A plugin is removed only while it
+# still matches exactly, so a plugin that later reuses one of these IDs is kept.
+desktop_kali_panel_unwanted_plugins:
+  - "3 showdesktop"
+  - "4 directorymenu"
+  - "5 launcher xfce-text-editor.desktop"
+  - "7 launcher xfce4-terminal-emulator.desktop root-terminal.desktop kali-pwsh.desktop"
+  - "9 pager"
+  - "10 separator"
+
+# Launchers go straight after the last of these plugins still on the panel:
+# the menu (1), the separator after it (2) and Kali's Firefox launcher (6).
+desktop_kali_taskbar_insert_after: [1, 2, 6]
+
+# Desktop files that older versions of this role pinned under XFCE-assigned
+# IDs. Launchers for these, or for any file above, outside the IDs above are
+# leftovers and get removed. code.desktop is VS Code's old desktop file name.
+desktop_kali_taskbar_legacy_desktop_files:
+  - code.desktop

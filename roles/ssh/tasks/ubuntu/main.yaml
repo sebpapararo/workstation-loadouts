@@ -1,0 +1,4 @@
+---
+# Ubuntu recipe for the ssh role.
+- name: SSH keypair and config
+  ansible.builtin.import_tasks: shared/ssh.yaml

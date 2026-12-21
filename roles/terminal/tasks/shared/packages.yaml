@@ -1,0 +1,8 @@
+---
+# Debian family: apt.
+- name: Install better terminal tools
+  become: true
+  ansible.builtin.apt:
+    state: present
+    update_cache: true
+    pkg: "{{ terminal_apt_packages }}"

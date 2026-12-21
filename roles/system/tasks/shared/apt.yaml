@@ -1,0 +1,15 @@
+---
+# Debian family: apt.
+- name: Install packages for APT HTTPS and adding deb822 repositories
+  become: true
+  ansible.builtin.apt:
+    state: present
+    update_cache: true
+    pkg: "{{ system_apt_packages }}"
+
+- name: Upgrade all APT packages (may take a while)
+  become: true
+  ansible.builtin.apt:
+    upgrade: full
+    update_cache: true
+    state: latest

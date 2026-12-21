@@ -1,0 +1,5 @@
+---
+# Ubuntu recipe for the desktop role.
+- name: GNOME wallpaper, dock and desktop icons
+  ansible.builtin.import_tasks: ubuntu/dock.yaml
+  tags: dock

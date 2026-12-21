@@ -1,0 +1,81 @@
+---
+# Kali already logs in to zsh with a full .zshrc. Ubuntu logs in to bash, and
+# its zsh starts with no config, so give it the basics the .zshrc blocks in the
+# tools and terminal roles build on.
+- name: Set zsh as the user's login shell
+  become: true
+  ansible.builtin.user:
+    name: "{{ ansible_facts['env']['USER'] }}"
+    shell: /usr/bin/zsh
+
+# Kali's .zprofile (from kali-defaults) sources ~/.profile, which puts
+# ~/.local/bin (uv, pipx tools, ...) on PATH. Ubuntu has no .zprofile, and a zsh
+# login shell never reads ~/.profile itself.
+- name: Source ~/.profile from ~/.zprofile
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zprofile"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - source .profile"
+    block: |
+      if [ -f "$HOME/.profile" ]; then
+          emulate sh -c '. "$HOME/.profile"'
+      fi
+
+- name: Add history, completion, colours and key bindings to ~/.zshrc
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - zsh basics"
+    insertbefore: BOF
+    append_newline: true
+    block: |
+      HISTFILE=~/.zsh_history
+      HISTSIZE=10000
+      SAVEHIST=20000
+      setopt hist_ignore_dups hist_ignore_space share_history
+      bindkey -e
+      bindkey '^[[1;5C' forward-word
+      bindkey '^[[1;5D' backward-word
+      bindkey '^[[H' beginning-of-line
+      bindkey '^[[F' end-of-line
+      bindkey '^[[3~' delete-char
+      setopt autocd interactivecomments nonomatch numericglobsort
+      # Completion, styled like Kali's: an arrow-key menu, case-insensitive
+      # matching, grouped and described, coloured like ls.
+      autoload -Uz compinit && compinit -d ~/.cache/zcompdump
+      zstyle ':completion:*:*:*:*:*' menu select
+      zstyle ':completion:*' auto-description 'specify: %d'
+      zstyle ':completion:*' completer _expand _complete
+      zstyle ':completion:*' format 'Completing %d'
+      zstyle ':completion:*' group-name ''
+      zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+      zstyle ':completion:*' rehash true
+      zstyle ':completion:*' verbose true
+      # LS_COLORS, for ls and list-colors (Kali's own .zshrc sets it there).
+      eval "$(dircolors -b)"
+      zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+      alias grep='grep --color=auto'
+      alias diff='diff --color=auto'
+      alias ip='ip --color=auto'
+
+# Kali's .zshrc sources both plugins; Ubuntu's zsh doesn't. They go at the end
+# of the file when it is first written, after compinit and the key bindings
+# they wrap.
+- name: Enable zsh syntax highlighting and autosuggestions
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - zsh plugins"
+    append_newline: true
+    prepend_newline: true
+    block: |
+      if [ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
+          . /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+          ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=244'
+      fi
+      if [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
+          . /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+      fi

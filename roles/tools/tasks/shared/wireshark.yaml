@@ -1,0 +1,28 @@
+---
+# Debian family: debconf and dpkg-reconfigure.
+# Lets the user capture packets without root: wireshark-common's debconf
+# answer installs dumpcap with the capture capabilities and only the wireshark
+# group can run it. Kali sets this up already; Ubuntu leaves it off. Group
+# membership applies from the user's next login.
+- name: Allow non-root packet capture in wireshark-common's debconf answers
+  become: true
+  ansible.builtin.debconf:
+    name: wireshark-common
+    question: wireshark-common/install-setuid
+    value: "true"
+    vtype: boolean
+  register: tools_wireshark_debconf
+
+- name: Reconfigure wireshark-common to apply the capture permissions
+  when: tools_wireshark_debconf.changed
+  become: true
+  ansible.builtin.command:
+    cmd: dpkg-reconfigure -f noninteractive wireshark-common
+  changed_when: true
+
+- name: Add the user to the wireshark group
+  become: true
+  ansible.builtin.user:
+    name: "{{ ansible_facts['env']['USER'] }}"
+    groups: wireshark
+    append: true

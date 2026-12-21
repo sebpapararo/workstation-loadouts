@@ -1,0 +1,15 @@
+---
+# GNOME's equivalent of kali/xfce.yaml, plus the keyboard layout: a GNOME
+# session takes its layout from input-sources, not /etc/default/keyboard.
+- name: Configure GNOME power, lock screen and keyboard settings
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+  loop:
+    - { key: /org/gnome/desktop/session/idle-delay, value: "uint32 0" }
+    - { key: /org/gnome/desktop/screensaver/lock-enabled, value: "false" }
+    - { key: /org/gnome/settings-daemon/plugins/power/sleep-inactive-ac-type, value: "'nothing'" }
+    - { key: /org/gnome/settings-daemon/plugins/power/sleep-inactive-battery-type, value: "'nothing'" }
+    - { key: /org/gnome/desktop/input-sources/sources, value: "[('xkb', '{{ system_keyboard_layout }}')]" }
+  loop_control:
+    label: "{{ item.key }}"

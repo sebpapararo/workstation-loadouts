@@ -1,0 +1,10 @@
+---
+# Needed before any third-party deb822 repository can be registered, plus
+# dconf-cli and python3-psutil for the dconf module (ubuntu/gnome.yaml and the
+# desktop role's GNOME settings).
+system_ubuntu_apt_packages:
+  - apt-transport-https
+  - dconf-cli
+  - pkg-config
+  - python3-debian
+  - python3-psutil

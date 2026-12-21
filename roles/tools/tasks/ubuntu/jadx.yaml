@@ -1,0 +1,51 @@
+---
+# Kali packages jadx; Ubuntu's archive doesn't, so install the latest release
+# from GitHub. Each release unpacks to its own /opt/jadx-<version> and
+# tools_ubuntu_jadx_install_dir links to the current one.
+- name: Get the latest jadx release from GitHub
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/skylot/jadx/releases/latest
+    headers: "{{ tools_github_api_headers }}"
+    return_content: true
+  register: tools_jadx_release
+  changed_when: false
+
+- name: Find the jadx release archive
+  vars:
+    tools_jadx_asset: "{{ tools_jadx_release.json.assets | selectattr('name', 'match', '^jadx-[0-9.]+\\.zip$') | first }}"
+  ansible.builtin.set_fact:
+    tools_jadx_zip_url: "{{ tools_jadx_asset.browser_download_url }}"
+    tools_jadx_release_dir: "/opt/{{ tools_jadx_asset.name | regex_replace('\\.zip$', '') }}"
+
+# The archive has no top-level folder, so it is extracted into its own.
+- name: Create the jadx release directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ tools_jadx_release_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Download and extract jadx
+  become: true
+  ansible.builtin.unarchive:
+    src: "{{ tools_jadx_zip_url }}"
+    dest: "{{ tools_jadx_release_dir }}"
+    remote_src: true
+    creates: "{{ tools_jadx_release_dir }}/bin/jadx-gui"
+
+- name: Point the jadx install directory at this release
+  become: true
+  ansible.builtin.file:
+    src: "{{ tools_jadx_release_dir }}"
+    dest: "{{ tools_ubuntu_jadx_install_dir }}"
+    state: link
+
+- name: Put jadx and jadx-gui on the PATH
+  become: true
+  ansible.builtin.file:
+    src: "{{ tools_ubuntu_jadx_install_dir }}/bin/{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    state: link
+  loop:
+    - jadx
+    - jadx-gui

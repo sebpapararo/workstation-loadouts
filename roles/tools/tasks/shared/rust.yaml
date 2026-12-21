@@ -1,0 +1,106 @@
+---
+- name: Install the Rust toolchain
+  block:
+    - name: Install rustup
+      ansible.builtin.include_tasks: shared/_install_script.yaml
+      vars:
+        tools_install_script:
+          name: rustup
+          url: https://sh.rustup.rs
+          creates: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin/rustup"
+          args:
+            - -y
+
+    - name: Configure ~/.zshrc to source Cargo environment
+      ansible.builtin.blockinfile:
+        path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+        create: true
+        mode: "0644"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - Cargo env"
+        append_newline: true
+        prepend_newline: true
+        block: |
+          . "$HOME/.cargo/env"
+
+    - name: Install cargo-binstall
+      ansible.builtin.include_tasks: shared/_install_script.yaml
+      vars:
+        tools_install_script:
+          name: cargo-binstall
+          url: https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh
+          creates: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin/cargo-binstall"
+          env:
+            PATH: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{ ansible_facts['env']['PATH'] }}"
+
+    # cargo-binstall has no Ansible module, so skip crates cargo already lists
+    # (from either binstall or an earlier cargo install) to keep reruns no-ops.
+    - name: List the crates already installed
+      ansible.builtin.command:
+        cmd: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin/cargo install --list"
+      register: tools_cargo_installed
+      changed_when: false
+
+    # Prebuilt binaries where a crate publishes them; otherwise binstall falls
+    # back to compiling with cargo install --locked (rusthound-ce has none).
+    - name: Install crates with cargo-binstall
+      vars:
+        tools_cargo_missing: >-
+          {{ tools_cargo_crates | reject('in', tools_cargo_installed.stdout_lines
+             | select('match', '^\S') | map('regex_replace', ' .*', '') | list) | list }}
+      when: tools_cargo_missing | length > 0
+      ansible.builtin.command:
+        argv: "{{ [ansible_facts['env']['HOME'] ~ '/.cargo/bin/cargo-binstall', '--no-confirm', '--locked'] + tools_cargo_missing }}"
+      environment:
+        PATH: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{ ansible_facts['env']['PATH'] }}"
+      changed_when: true
+
+    - name: Configure ~/.zshrc to use starship & zellij
+      ansible.builtin.blockinfile:
+        path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+        create: true
+        mode: "0644"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - starship & zellij"
+        append_newline: true
+        prepend_newline: true
+        block: |
+          if [[ "$TERM_PROGRAM" != "vscode" ]]; then
+            eval "$(zellij setup --generate-auto-start zsh)"
+          fi
+          eval "$(starship init zsh)"
+
+    - name: Ensure the zellij config directory exists
+      ansible.builtin.file:
+        path: "{{ ansible_facts['env']['HOME'] }}/.config/zellij"
+        state: directory
+        mode: '0775'
+
+    - name: Install xsel to get a working clipboard inside zellij
+      become: true
+      ansible.builtin.apt:
+        state: present
+        update_cache: true
+        pkg:
+          - xsel
+
+    # zellij refuses to do this over SSH or without a desktop session, judged
+    # only by SSH_CLIENT/SSH_CONNECTION and DISPLAY. Blank the former and make
+    # sure DISPLAY is set so remote runs work; nothing connects to the display.
+    # It also refuses inside any container (CI's test runs, distrobox, LXC),
+    # which can't be worked around, so skip it there.
+    - name: Install the zellij desktop entry
+      when: ansible_facts['virtualization_type'] not in ['docker', 'podman', 'container', 'containerd', 'lxc']
+      ansible.builtin.command:
+        cmd: zellij setup --install-desktop-entry
+        creates: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/dev.zellij.Zellij.desktop"
+      environment:
+        PATH: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{ ansible_facts['env']['PATH'] }}"
+        SSH_CLIENT: ""
+        SSH_CONNECTION: ""
+        SSH_TTY: ""
+        DISPLAY: "{{ ansible_facts['env']['DISPLAY'] | default(':0') }}"
+
+    - name: Copy the customised Zellij config
+      ansible.builtin.copy:
+        src: zellij_config.kdl
+        dest: "{{ ansible_facts['env']['HOME'] }}/.config/zellij/config.kdl"
+        mode: '0664'

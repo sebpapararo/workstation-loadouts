@@ -1,0 +1,8 @@
+---
+# Debian family: the system-wide vimrc is /etc/vim/vimrc.
+- name: Copy the improved vim config
+  become: true
+  ansible.builtin.copy:
+    src: vimrc
+    dest: "/etc/vim/vimrc"
+    mode: '0644'

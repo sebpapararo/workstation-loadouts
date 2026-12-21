@@ -1,0 +1,30 @@
+---
+# Ubuntu recipe for the system role.
+- name: APT configuration and upgrade
+  ansible.builtin.import_tasks: shared/apt.yaml
+  tags: upgrade
+
+- name: Regional settings (locale, keyboard, timezone)
+  ansible.builtin.import_tasks: shared/regional.yaml
+  tags: regional
+
+- name: Autologin configuration (GDM)
+  ansible.builtin.import_tasks: ubuntu/autologin.yaml
+  tags: autologin
+
+- name: GNOME power, lock screen and keyboard settings
+  ansible.builtin.import_tasks: ubuntu/gnome.yaml
+  tags: gnome
+
+- name: Home directory cleanup
+  ansible.builtin.import_tasks: shared/cleanup.yaml
+  tags: cleanup
+
+- name: Enable shared folders
+  ansible.builtin.import_tasks: shared/shared_folder.yaml
+  tags: shared_folder
+  when: ansible_facts['virtualization_type'] == 'VMware'
+
+- name: Configure Git defaults
+  ansible.builtin.import_tasks: shared/git.yaml
+  tags: git

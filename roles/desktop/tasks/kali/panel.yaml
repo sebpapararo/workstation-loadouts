@@ -1,0 +1,143 @@
+---
+- name: Install the Kali wallpapers
+  become: true
+  ansible.builtin.apt:
+    state: present
+    update_cache: true
+    pkg: "{{ desktop_kali_apt_packages }}"
+
+- name: Set desktop background image
+  community.general.xfconf:
+    channel: xfce4-desktop
+    property: /backdrop/screen0/monitorVirtual-1/workspace0/last-image
+    value_type: string
+    value: "{{ desktop_kali_wallpaper }}"
+
+# The panel is reconciled, not appended to, so reruns with any mix of profiles
+# converge: plugins are matched by ID, type and launcher items, never by slot.
+- name: List the panel plugins with their type and launcher items
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      xfconf-query -c xfce4-panel -l | sed -n 's|^/plugins/plugin-\([0-9]*\)$|\1|p' | sort -n | while read -r id; do
+        type=$(xfconf-query -c xfce4-panel -p "/plugins/plugin-$id")
+        items=$(xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/items" 2>/dev/null | tail -n +3 | paste -sd ' ')
+        printf '%s %s%s\n' "$id" "$type" "${items:+ $items}"
+      done
+    executable: /bin/bash
+  register: desktop_panel_plugins_raw
+  changed_when: false
+
+- name: Get current panel plugin IDs
+  ansible.builtin.command:
+    cmd: xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids
+  register: desktop_panel_plugin_ids_raw
+  changed_when: false
+
+# Only launchers whose app is installed are pinned: profiles can skip an app,
+# and a desktop-only run (-t desktop) can come before the tools role.
+- name: Check which launchers' desktop files exist
+  ansible.builtin.stat:
+    path: "{{ item.desktop_file }}"
+  loop: "{{ desktop_taskbar_launchers_all }}"
+  loop_control:
+    label: "{{ item.desktop_file | basename }}"
+  register: desktop_launcher_files
+
+- name: Work out which plugins to remove and the panel's new layout
+  vars:
+    desktop_managed_ids: "{{ desktop_taskbar_launchers_all | map(attribute='id') | list }}"
+    desktop_known_files: >-
+      {{ desktop_taskbar_launchers_all | map(attribute='desktop_file') | map('basename') | list
+         + desktop_kali_taskbar_legacy_desktop_files }}
+    desktop_leftover_ids: >-
+      {{ desktop_panel_plugins_raw.stdout_lines
+         | select('match', '^[0-9]+ launcher (' ~ (desktop_known_files | map('regex_escape') | join('|')) ~ ')$')
+         | map('regex_replace', ' .*', '') | map('int') | reject('in', desktop_managed_ids) | list }}
+    desktop_unwanted_ids: >-
+      {{ desktop_panel_plugins_raw.stdout_lines | select('in', desktop_kali_panel_unwanted_plugins)
+         | map('regex_replace', ' .*', '') | map('int') | list }}
+    desktop_current_ids: "{{ desktop_panel_plugin_ids_raw.stdout_lines[2:] | map('int') | list }}"
+    desktop_configured_ids: "{{ desktop_panel_plugins_raw.stdout_lines | map('regex_replace', ' .*', '') | map('int') | list }}"
+    desktop_available_ids: >-
+      {{ desktop_launcher_files.results | selectattr('stat.exists') | map(attribute='item.id') | list }}
+    # Launchers pinned by an earlier run stay, like the tools behind them,
+    # unless their app has since gone.
+    desktop_launcher_ids: >-
+      {{ desktop_taskbar_launchers_all
+         | selectattr('id', 'in', desktop_taskbar_launchers | map(attribute='id') | list + desktop_current_ids)
+         | selectattr('id', 'in', desktop_available_ids)
+         | map(attribute='id') | list }}
+    desktop_base_ids: >-
+      {{ desktop_current_ids | reject('in', desktop_unwanted_ids + desktop_leftover_ids + desktop_managed_ids) | list }}
+    desktop_insert_at: >-
+      {{ desktop_base_ids.index(desktop_base_ids | select('in', desktop_kali_taskbar_insert_after) | list | last) + 1 }}
+  ansible.builtin.set_fact:
+    desktop_plugins_to_remove: >-
+      {{ [desktop_unwanted_ids, desktop_leftover_ids,
+          desktop_managed_ids | select('in', desktop_configured_ids) | reject('in', desktop_launcher_ids) | list] | flatten }}
+    desktop_panel_launchers: "{{ desktop_taskbar_launchers_all | selectattr('id', 'in', desktop_launcher_ids) | list }}"
+    desktop_panel_plugin_ids: >-
+      {{ desktop_base_ids[:desktop_insert_at | int] + desktop_launcher_ids
+         + desktop_base_ids[desktop_insert_at | int:] }}
+
+- name: Create the launcher directories
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/xfce4/panel/launcher-{{ item.id }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ desktop_panel_launchers }}"
+  loop_control:
+    label: "{{ item.desktop_file | basename }}"
+
+- name: Copy the desktop files into the launcher directories
+  ansible.builtin.copy:
+    src: "{{ item.desktop_file }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/xfce4/panel/launcher-{{ item.id }}/{{ item.desktop_file | basename }}"
+    remote_src: true
+    mode: "0644"
+  loop: "{{ desktop_panel_launchers }}"
+  loop_control:
+    label: "{{ item.desktop_file | basename }}"
+
+- name: Configure the launcher plugins
+  community.general.xfconf:
+    channel: xfce4-panel
+    property: /plugins/plugin-{{ item.id }}
+    value_type: string
+    value: launcher
+  loop: "{{ desktop_panel_launchers }}"
+  loop_control:
+    label: "{{ item.desktop_file | basename }}"
+
+- name: Configure the launcher items
+  community.general.xfconf:
+    channel: xfce4-panel
+    property: /plugins/plugin-{{ item.id }}/items
+    value_type: string
+    value:
+      - "{{ item.desktop_file | basename }}"
+    force_array: true
+  loop: "{{ desktop_panel_launchers }}"
+  loop_control:
+    label: "{{ item.desktop_file | basename }}"
+
+- name: Set the panel layout
+  community.general.xfconf:
+    channel: xfce4-panel
+    property: /panels/panel-1/plugin-ids
+    value_type: int
+    value: "{{ desktop_panel_plugin_ids }}"
+    force_array: true
+
+- name: Remove the configuration of removed plugins
+  ansible.builtin.command:
+    cmd: xfconf-query -c xfce4-panel -p /plugins/plugin-{{ item }} -r -R
+  loop: "{{ desktop_plugins_to_remove }}"
+  changed_when: true
+
+- name: Remove the directories of removed plugins
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/xfce4/panel/launcher-{{ item }}"
+    state: absent
+  loop: "{{ desktop_plugins_to_remove }}"

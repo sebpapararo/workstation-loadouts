@@ -1,0 +1,64 @@
+---
+# Debian family: bat and fd install as batcat and fdfind.
+# Appended after Kali's stock .zshrc (and ubuntu/shell.yaml's basics), so these
+# history settings override theirs.
+- name: Add history, key bindings and tool settings to ~/.zshrc
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - zsh extras"
+    append_newline: true
+    prepend_newline: true
+    block: |
+      HISTSIZE=50000
+      SAVEHIST=50000
+      setopt hist_ignore_all_dups hist_reduce_blanks extended_history share_history
+      # Up/Down search history for lines starting with what is already typed.
+      autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+      zle -N up-line-or-beginning-search
+      zle -N down-line-or-beginning-search
+      bindkey '^[[A' up-line-or-beginning-search
+      bindkey '^[OA' up-line-or-beginning-search
+      bindkey '^[[B' down-line-or-beginning-search
+      bindkey '^[OB' down-line-or-beginning-search
+      # Colourised man pages through bat.
+      export MANPAGER="sh -c 'col -bx | batcat -l man -p'"
+      export MANROFFOPT='-c'
+      export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/ripgreprc"
+
+- name: Add shell helper functions to ~/.zshrc
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - shell functions"
+    append_newline: true
+    prepend_newline: true
+    block: |
+      # Make a directory and enter it.
+      mkcd() { mkdir -p -- "$1" && cd -- "$1"; }
+      # Unpack any common archive type.
+      extract() {
+        [[ -f "$1" ]] || { print -u2 "extract: '$1' is not a file"; return 1; }
+        case "$1" in
+          *.tar.bz2|*.tbz2) tar xjf "$1" ;;
+          *.tar.gz|*.tgz)   tar xzf "$1" ;;
+          *.tar.xz|*.txz)   tar xJf "$1" ;;
+          *.tar.zst)        tar --zstd -xf "$1" ;;
+          *.tar)            tar xf "$1" ;;
+          *.bz2)            bunzip2 "$1" ;;
+          *.gz)             gunzip "$1" ;;
+          *.xz)             unxz "$1" ;;
+          *.zip)            unzip "$1" ;;
+          *.7z)             7z x "$1" ;;
+          *.rar)            unrar x "$1" ;;
+          *) print -u2 "extract: unknown archive type '$1'"; return 1 ;;
+        esac
+      }
+      # Pick a subdirectory with fzf and cd into it.
+      fcd() {
+        local dir
+        dir="$(fdfind --type d --hidden --exclude .git . "${1:-.}" | fzf --preview 'eza --tree --level=2 --color=always {} | head -200')" \
+          && cd -- "$dir"
+      }

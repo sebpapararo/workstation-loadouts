@@ -1,0 +1,20 @@
+---
+# Debian family: fd and bat install as fdfind and batcat.
+- name: Configure fzf in ~/.zshrc
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - fzf"
+    append_newline: true
+    prepend_newline: true
+    block: |
+      # fd lists files (hidden ones too, honouring .gitignore and ~/.config/fd/ignore).
+      export FZF_DEFAULT_COMMAND='fdfind --type f --hidden --follow --exclude .git'
+      export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+      export FZF_ALT_C_COMMAND='fdfind --type d --hidden --follow --exclude .git'
+      export FZF_DEFAULT_OPTS='--height=45% --layout=reverse --border=rounded --info=inline'
+      # Ctrl+T previews the file; Alt+C previews the folder as a tree.
+      export FZF_CTRL_T_OPTS="--preview 'batcat -n --color=always --line-range :300 {}'"
+      export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {} | head -200'"
+      source <(fzf --zsh)

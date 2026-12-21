@@ -1,10 +1,39 @@
 ---
-- name: Run the Kali Setup Automation playbook
+- name: Set up a workstation
   hosts: all
   pre_tasks:
-    - name: Resolve the selected install profiles
+    - name: Resolve the target platform and the selected install profiles
       tags: always
       block:
+        # The first platforms_supported entry whose match facts all equal the
+        # target's. Every role dispatches to tasks/<target_platform>/main.yaml.
+        - name: Detect the target platform
+          ansible.builtin.set_fact:
+            target_platform: >-
+              {%- set found = namespace(name='unsupported') -%}
+              {%- for name, platform in platforms_supported.items() if found.name == 'unsupported' -%}
+                {%- set matches = namespace(all=true) -%}
+                {%- for fact, value in platform.match.items() if ansible_facts[fact] | default(none) != value -%}
+                  {%- set matches.all = false -%}
+                {%- endfor -%}
+                {%- if matches.all -%}{%- set found.name = name -%}{%- endif -%}
+              {%- endfor -%}
+              {{ found.name }}
+
+        - name: Check the target platform is supported
+          ansible.builtin.assert:
+            that:
+              - target_platform in platforms_supported
+              - >-
+                platforms_supported[target_platform].versions is not defined
+                or ansible_facts['distribution_version'] in platforms_supported[target_platform].versions
+            fail_msg: >-
+              Unsupported platform: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}.
+              Supported: {% for name, platform in platforms_supported.items() %}{{ name }}
+              {{- (' ' ~ platform.versions | join('/')) if platform.versions is defined }}
+              {{- ', ' if not loop.last else '.' }}{% endfor %}
+            quiet: true
+
         - name: Normalise the requested profiles
           ansible.builtin.set_fact:
             requested_profiles: "{{ (profiles.split(',') if profiles is string else profiles) | map('trim') | reject('equalto', '') | list }}"
@@ -17,13 +46,25 @@
               Choose from: {{ (profiles_available + ['full']) | join(', ') }}.
             quiet: true
 
+        - name: Check every requested profile is supported on this platform
+          ansible.builtin.assert:
+            that: requested_profiles | difference(platforms_supported[target_platform].profiles + ['full']) | length == 0
+            fail_msg: >-
+              Profile(s) not supported on {{ target_platform }}:
+              {{ requested_profiles | difference(platforms_supported[target_platform].profiles + ['full']) | join(', ') }}.
+              Choose from: {{ (platforms_supported[target_platform].profiles + ['full']) | join(', ') }}.
+            quiet: true
+
+        # full means every profile this platform supports, not every profile.
         - name: Expand the requested profiles
           ansible.builtin.set_fact:
-            selected_profiles: "{{ profiles_available if 'full' in requested_profiles else (['minimal'] + requested_profiles) | unique }}"
+            selected_profiles: >-
+              {{ platforms_supported[target_platform].profiles if 'full' in requested_profiles
+                 else (['minimal'] + requested_profiles) | unique }}
 
-        - name: Show the selected profiles
+        - name: Show the platform and selected profiles
           ansible.builtin.debug:
-            msg: "Installing profiles: {{ selected_profiles | join(', ') }}"
+            msg: "Installing profiles on {{ target_platform }}: {{ selected_profiles | join(', ') }}"
   roles:
     - { role: system, tags: system }
     - { role: ssh, tags: ssh }

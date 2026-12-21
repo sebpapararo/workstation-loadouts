@@ -1,0 +1,55 @@
+---
+# Ubuntu data for the tools role; shared.yaml selects it by target_platform.
+# Only the profiles Ubuntu supports (see platforms_supported) need a key.
+
+# Installed from Ubuntu's own repositories plus the third-party repositories
+# registered at the top of shared/apt.yaml. Compared with Kali: no CyberChef
+# or name-that-hash (Kali-only), no xrdp (needs an Xorg session, which GNOME on
+# Ubuntu no longer has), goshs comes from its installer script (below),
+# awscli/kubectl from ubuntu/cloud_cli.yaml, and Ghidra and jadx (Kali
+# packages) from their GitHub releases in ubuntu/ghidra_install.yaml and
+# ubuntu/jadx.yaml.
+tools_ubuntu_apt_packages_by_profile:
+  minimal:
+    - build-essential
+    - cmake
+    - flameshot
+    - ipcalc
+    - jq
+    - nmap
+    - curl
+  vr:
+    - openjdk-25-jdk
+    - wireshark
+    - clangd
+    - gdb
+    - gdbserver
+    - lldb
+    - ltrace
+    - strace
+    - unzip
+  cloud:
+    - trivy
+  code-review:
+    - trivy
+    - tokei
+    - gitleaks
+
+# Merged into tools_install_scripts (shared.yaml); same schema as
+# tools_install_scripts_by_profile. Kali installs these with apt.
+tools_ubuntu_install_scripts_by_profile:
+  minimal:
+    - name: goshs
+      url: https://goshs.de/install.sh
+      creates: /usr/local/bin/goshs
+      become: true
+
+tools_ubuntu_docker_repo:
+  uri: https://download.docker.com/linux/ubuntu
+  suite: "{{ ansible_facts['distribution_release'] }}"
+
+# Ghidra release is unpacked under /opt and linked here, for shared/ghidra.yaml.
+tools_ubuntu_ghidra_install_dir: /opt/ghidra
+
+# jadx release is unpacked under /opt and linked here.
+tools_ubuntu_jadx_install_dir: /opt/jadx

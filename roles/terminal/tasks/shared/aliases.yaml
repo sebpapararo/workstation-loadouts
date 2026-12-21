@@ -1,0 +1,23 @@
+---
+# Debian family: bat and fd install as batcat and fdfind.
+# grep and find stay the real tools: rg and fd take different flags, so
+# aliasing them breaks "grep -rn" or "find -name ... -exec". Use rg and fd by
+# name. \ls or command cat bypass the aliases.
+- name: Add useful aliases to ~/.zshrc
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    create: true
+    mode: "0644"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - terminal aliases"
+    append_newline: true
+    prepend_newline: true
+    block: |
+      alias ls='eza --group-directories-first --icons=never'
+      alias ll='eza -l --group-directories-first --icons=never --git'
+      alias lla='eza -la --group-directories-first --icons=never --git'
+      alias lt='eza --tree --level=2 --group-directories-first --icons=never'
+      alias ltd='eza --tree --level=2 -D --icons=never'
+      # Like plain cat, with syntax highlighting; bat (or batcat) for the full view.
+      alias cat='batcat --style=plain --paging=never'
+      alias fd='fdfind'
+      alias nano='nano -l -m'

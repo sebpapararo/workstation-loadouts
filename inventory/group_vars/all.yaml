@@ -13,3 +13,18 @@ profiles_available:
   - vr
   - cloud
   - code-review
+
+# Platforms the playbook supports. site.yaml sets target_platform to the first
+# entry whose match facts all equal the target's gathered facts (Arch reports
+# distribution Archlinux; Windows is best matched on os_family: Windows).
+# profiles lists the install profiles allowed on that platform (full expands
+# to exactly these); versions, when set, pins the releases the platform's
+# tasks were written for. Each role's tasks/<platform>/main.yaml is the recipe.
+platforms_supported:
+  kali:
+    match: { distribution: Kali }
+    profiles: [minimal, web, inf, vr, cloud, code-review]
+  ubuntu:
+    match: { distribution: Ubuntu }
+    profiles: [minimal, vr, cloud, code-review]
+    versions: ['26.04']

@@ -1,80 +1,10 @@
 ---
-# Files with a when: belong to one install profile. The rest run for every
-# profile and install whatever their defaults lists hold for the selected ones.
-- name: Install APT packages
-  ansible.builtin.import_tasks: apt.yaml
-  tags: apt
+# Dispatcher: each platform's main.yaml is its complete recipe for this role,
+# built from its own files and the reusable ones in shared/.
+- name: Kali
+  ansible.builtin.import_tasks: kali/main.yaml
+  when: target_platform == 'kali'
 
-- name: Install Rust toolchain
-  ansible.builtin.import_tasks: rust.yaml
-  tags: rust
-
-- name: Install Golang
-  ansible.builtin.import_tasks: golang.yaml
-  tags: golang
-
-- name: Install Google Chrome
-  ansible.builtin.import_tasks: chrome.yaml
-  tags: chrome
-  when: "'web' in selected_profiles"
-
-- name: Install Visual Studio Code
-  ansible.builtin.import_tasks: vscode.yaml
-  tags: vscode
-
-- name: Install Docker
-  ansible.builtin.import_tasks: docker.yaml
-  tags: docker
-
-- name: Install Python tools
-  ansible.builtin.import_tasks: python.yaml
-  tags: python
-
-- name: Install Node.js
-  ansible.builtin.import_tasks: node.yaml
-  tags: node
-
-- name: Install Ruby tools via gem
-  ansible.builtin.import_tasks: gem.yaml
-  tags: gem
-
-- name: Install tools via bash
-  ansible.builtin.import_tasks: bash.yaml
-  tags: bash
-
-- name: Install Burp Suite Professional
-  ansible.builtin.import_tasks: burpsuite.yaml
-  tags: burpsuite
-  when: "'web' in selected_profiles"
-
-- name: Customise Ghidra
-  ansible.builtin.import_tasks: ghidra.yaml
-  tags: ghidra
-  when: "'vr' in selected_profiles"
-
-- name: Clone useful repos
-  ansible.builtin.import_tasks: repos.yaml
-  tags: repos
-
-- name: Install tools from GitHub releases
-  ansible.builtin.import_tasks: releases.yaml
-  tags: releases
-
-- name: Install Nessus
-  ansible.builtin.import_tasks: nessus.yaml
-  tags: nessus
-  when: "'inf' in selected_profiles"
-
-- name: Install Windows specific tools
-  ansible.builtin.import_tasks: windows.yaml
-  tags: windows
-  when: "'inf' in selected_profiles"
-
-- name: Install custom tools
-  ansible.builtin.import_tasks: custom.yaml
-  tags: custom
-  when: "['web', 'inf'] | intersect(selected_profiles) | length > 0"
-
-- name: Install & configure Obsidian
-  ansible.builtin.import_tasks: obsidian.yaml
-  tags: obsidian
+- name: Ubuntu
+  ansible.builtin.import_tasks: ubuntu/main.yaml
+  when: target_platform == 'ubuntu'

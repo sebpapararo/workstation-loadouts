@@ -1,0 +1,6 @@
+# Global fd ignore list, on top of .gitignore files.
+.git/
+node_modules/
+__pycache__/
+.venv/
+target/

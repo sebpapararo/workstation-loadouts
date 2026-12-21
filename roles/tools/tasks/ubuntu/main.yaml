@@ -1,0 +1,71 @@
+---
+# Ubuntu recipe for the tools role. Ubuntu supports the minimal, vr, cloud
+# and code-review profiles, so the web/inf files under kali/ aren't used.
+- name: Install APT packages
+  ansible.builtin.import_tasks: shared/apt.yaml
+  tags: apt
+
+- name: Install kubectl and the AWS CLI from upstream
+  ansible.builtin.import_tasks: ubuntu/cloud_cli.yaml
+  tags: cloud_cli
+  when: "'cloud' in selected_profiles"
+
+- name: Allow Wireshark packet capture without root
+  ansible.builtin.import_tasks: shared/wireshark.yaml
+  tags: wireshark
+  when: "'vr' in selected_profiles"
+
+- name: Install Rust toolchain
+  ansible.builtin.import_tasks: shared/rust.yaml
+  tags: rust
+
+- name: Install Golang
+  ansible.builtin.import_tasks: shared/golang.yaml
+  tags: golang
+
+- name: Install Visual Studio Code
+  ansible.builtin.import_tasks: shared/vscode.yaml
+  tags: vscode
+
+- name: Install Docker
+  ansible.builtin.import_tasks: shared/docker.yaml
+  tags: docker
+
+- name: Install Python tools
+  ansible.builtin.import_tasks: shared/python.yaml
+  tags: python
+
+- name: Install Node.js
+  ansible.builtin.import_tasks: shared/node.yaml
+  tags: node
+
+- name: Install tools via bash
+  ansible.builtin.import_tasks: shared/bash.yaml
+  tags: bash
+
+- name: Install Ghidra
+  ansible.builtin.import_tasks: ubuntu/ghidra_install.yaml
+  tags: ghidra
+  when: "'vr' in selected_profiles"
+
+- name: Customise Ghidra
+  ansible.builtin.import_tasks: shared/ghidra.yaml
+  tags: ghidra
+  when: "'vr' in selected_profiles"
+
+- name: Install jadx
+  ansible.builtin.import_tasks: ubuntu/jadx.yaml
+  tags: jadx
+  when: "'vr' in selected_profiles"
+
+- name: Clone useful repos
+  ansible.builtin.import_tasks: shared/repos.yaml
+  tags: repos
+
+- name: Install tools from GitHub releases
+  ansible.builtin.import_tasks: shared/releases.yaml
+  tags: releases
+
+- name: Install & configure Obsidian
+  ansible.builtin.import_tasks: shared/obsidian.yaml
+  tags: obsidian

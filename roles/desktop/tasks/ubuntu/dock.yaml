@@ -1,0 +1,65 @@
+---
+- name: Set desktop background image
+  when: desktop_ubuntu_wallpaper | length > 0
+  community.general.dconf:
+    key: "{{ item }}"
+    value: "'file://{{ desktop_ubuntu_wallpaper }}'"
+  loop:
+    - /org/gnome/desktop/background/picture-uri
+    - /org/gnome/desktop/background/picture-uri-dark
+
+- name: Set the dock icon size
+  community.general.dconf:
+    key: /org/gnome/shell/extensions/dash-to-dock/dash-max-icon-size
+    value: "{{ desktop_ubuntu_dock_icon_size | int }}"
+
+- name: Place new desktop icons from the configured corner
+  community.general.dconf:
+    key: /org/gnome/shell/extensions/ding/start-corner
+    value: "'{{ desktop_ubuntu_icons_start_corner }}'"
+
+# The dock favourites are reconciled like the XFCE panel in kali/panel.yaml:
+# the user's own favourites are kept, managed launchers are added or removed,
+# and reruns with any mix of profiles converge. The stock apps in
+# desktop_ubuntu_dock_removed_apps are taken off. GNOME pins by desktop file
+# basename, so the launchers' panel IDs are not used here.
+- name: Get the current dock favourites
+  ansible.builtin.command:
+    cmd: gsettings get org.gnome.shell favorite-apps
+  register: desktop_favorites_raw
+  changed_when: false
+
+# Only launchers whose app is installed are pinned: profiles can skip an app,
+# and a desktop-only run (-t desktop) can come before the tools role.
+- name: Check which launchers' desktop files exist
+  ansible.builtin.stat:
+    path: "{{ item.desktop_file }}"
+  loop: "{{ desktop_taskbar_launchers_all }}"
+  loop_control:
+    label: "{{ item.desktop_file | basename }}"
+  register: desktop_launcher_files
+
+- name: Work out the dock's new favourites
+  vars:
+    # gsettings prints a GVariant string array, which parses as a YAML flow
+    # sequence; an empty one is printed as "@as []".
+    desktop_current_favorites: "{{ desktop_favorites_raw.stdout | regex_replace('^@as ', '') | from_yaml }}"
+    desktop_dropped_files: "{{ desktop_managed_files + desktop_ubuntu_dock_removed_apps }}"
+    desktop_managed_files: "{{ desktop_taskbar_launchers_all | map(attribute='desktop_file') | map('basename') | list }}"
+    desktop_available_files: >-
+      {{ desktop_launcher_files.results | selectattr('stat.exists')
+         | map(attribute='item.desktop_file') | map('basename') | list }}
+    # Launchers pinned by an earlier run stay, like the tools behind them,
+    # unless their app has since gone.
+    desktop_wanted_files: >-
+      {{ desktop_taskbar_launchers_all | map(attribute='desktop_file') | map('basename')
+         | select('in', desktop_taskbar_launchers | map(attribute='desktop_file') | map('basename') | list
+                        + desktop_current_favorites)
+         | select('in', desktop_available_files) | list }}
+  ansible.builtin.set_fact:
+    desktop_dock_favorites: "{{ desktop_current_favorites | reject('in', desktop_dropped_files) | list + desktop_wanted_files }}"
+
+- name: Set the dock favourites
+  community.general.dconf:
+    key: /org/gnome/shell/favorite-apps
+    value: "{{ desktop_dock_favorites | to_json if desktop_dock_favorites | length > 0 else '@as []' }}"
