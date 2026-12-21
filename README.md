@@ -62,7 +62,7 @@ ansible-playbook site.yaml -t burpsuite -e profiles=web   # without -e, burpsuit
 | `system` | All system sub-tags below |
 | `ssh` | Generate an ed25519 SSH keypair and SSH config |
 | `tools` | All tool sub-tags below |
-| `terminal` | bat, fd-find, ripgrep, fzf, eza, btop, tldr (tealdeer), hexyl, xh, zsh, Fira Code and FiraCode Nerd Font, shell aliases (eza `ls`/`ll`/`lt`, plain-style bat `cat`; `grep` and `find` are left alone), vim config; `zsh` (bigger shared history, prefix search on Up/Down, bat as man pager, `mkcd`/`extract`/`fcd`), `fzf` (fd-backed Ctrl+T/Alt+C with bat and eza previews), `tool_configs` (bat, fd, ripgrep and tldr configs, `bat`/`fd` links in `~/.local/bin`, tldr pages), `qterminal` (Kali) and `shell` (Ubuntu: zsh as login shell with Kali-style completion, colours, syntax highlighting and autosuggestions) sub-tags |
+| `terminal` | bat, fd-find, ripgrep, fzf, eza, btop, tldr (tealdeer), hexyl, xh, glow, zsh, Fira Code and FiraCode Nerd Font, shell aliases (eza `ls`/`ll`/`lt`, plain-style bat `cat`; `grep` and `find` are left alone), vim config; `zsh` (bigger shared history, prefix search on Up/Down, bat as man pager, `mkcd`/`extract`/`fcd`), `fzf` (fd-backed Ctrl+T/Alt+C with bat and eza previews), `tool_configs` (bat, fd, ripgrep and tldr configs, `bat`/`fd` links in `~/.local/bin`, tldr pages), `qterminal` (Kali) and `shell` (Ubuntu: zsh as login shell with Kali-style completion, colours, syntax highlighting and autosuggestions) sub-tags |
 | `desktop` | Clipman clipboard history on Super+V (`clipman`, Kali); wallpaper and taskbar launchers (`panel` on Kali; `dock` on Ubuntu, which also sets the dock icon size, takes App Center and Help off the dock and puts new desktop icons top-left) |
 
 **System sub-tags**

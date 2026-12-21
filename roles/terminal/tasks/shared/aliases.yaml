@@ -12,21 +12,12 @@
     append_newline: true
     prepend_newline: true
     block: |
-      # eza shows human-readable sizes by default (its -h means --header).
-      alias ls='eza --group-directories-first --icons=auto'
-      alias ll='eza -l --group-directories-first --icons=auto --git'
-      alias lla='eza -la --group-directories-first --icons=auto --git'
-      alias llh='ll'
-      alias llah='lla'
-      alias lt='eza --tree --level=2 --group-directories-first --icons=auto'
-      alias ltd='eza --tree --level=2 -D --icons=auto'
+      alias ls='eza --group-directories-first --icons=never'
+      alias ll='eza -l --group-directories-first --icons=never --git'
+      alias lla='eza -la --group-directories-first --icons=never --git'
+      alias lt='eza --tree --level=2 --group-directories-first --icons=never'
+      alias ltd='eza --tree --level=2 -D --icons=never'
       # Like plain cat, with syntax highlighting; bat (or batcat) for the full view.
       alias cat='batcat --style=plain --paging=never'
-      alias catp='batcat --style plain'
       alias fd='fdfind'
-      alias nmap='sudo nmap'
       alias nano='nano -l -m'
-      alias ...='cd ../..'
-      alias ....='cd ../../..'
-      alias ports='ss -tulpn'
-      alias reload='exec zsh'

@@ -10,6 +10,8 @@ terminal_apt_packages:
   # its pages and turns on auto-update.
   - tealdeer
   - hexyl
+  # Renders Markdown in the terminal: glow README.md
+  - glow
   - xh
   - vim
   - zsh
