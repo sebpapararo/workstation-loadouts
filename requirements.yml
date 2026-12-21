@@ -1,0 +1,10 @@
+---
+# Collections the playbook uses. The "ansible" pip package (see README) already
+# bundles both; this file pins them for an ansible-core-only install:
+#   ansible-galaxy collection install -r requirements.yml
+# Ranges stay within the major version the playbook is tested with.
+collections:
+  - name: community.general
+    version: ">=14.1.0,<15.0.0"
+  - name: community.crypto
+    version: ">=3.6.0,<4.0.0"

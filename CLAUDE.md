@@ -21,6 +21,10 @@ ansible-playbook site.yaml --limit kali-target -t tools
 
 # Lint (same command CI runs in .github/workflows/lint.yaml)
 ansible-lint
+
+# Run the playbook twice in a container: first run must pass, second must change
+# nothing (what .github/workflows/test.yaml runs; needs Docker)
+tests/container/run.sh ubuntu minimal
 ```
 
 `ansible.cfg` sets `become_ask_pass = True`, so every run prompts for the sudo password. SSH passwords are not prompted for by default — the usual target is `localhost` over the `local` connection, where there is no SSH login; remote runs pass `-k`. Output is appended to `ansible.log` (gitignored).
@@ -69,6 +73,10 @@ Profiles (`minimal`, `web`, `inf`, `vr`, `cloud`, `code-review`, plus `full` = a
 ## Tags
 
 Tags are the primary UX. The top-level role tag (`system`, `tools`, …) runs the whole role; each imported sub-task file adds a finer-grained tag. When adding a new sub-task file, add it to every platform recipe (`tasks/<platform>/main.yaml`) that should run it, with both `import_tasks:` and `tags:` so it's reachable individually. The README tag tables, including their Profile and Platform columns, should be kept in sync.
+
+## Pinning
+
+Ansible is pinned to a major version (`ansible>=15.1,<16`) in the README, `.github/workflows/lint.yaml` and `tests/container/provision.sh` (which the test workflow runs); `requirements.yml` pins the collections. Bump them together. Upstream installer scripts hosted in git are pinned to a tag or commit in `tools_install_scripts_by_profile`, never a branch. Tools themselves still install their latest release. GitHub API lookups pass `headers: "{{ tools_github_api_headers }}"`, which adds `GITHUB_TOKEN` when set; new lookups must do the same.
 
 ## Linting
 

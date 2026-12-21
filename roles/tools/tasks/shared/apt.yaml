@@ -94,4 +94,5 @@
   when: "'web' in selected_profiles"
   ansible.builtin.command:
     cmd: /usr/bin/nuclei -update-templates
-  changed_when: true
+    # Nuclei keeps its templates up to date itself from then on.
+    creates: "{{ ansible_facts['env']['HOME'] }}/.local/nuclei-templates"

@@ -5,19 +5,29 @@
     state: directory
     mode: '0700'
 
-- name: Download the Sysinternals Suite archve
-  ansible.builtin.get_url:
-    url: https://download.sysinternals.com/files/SysinternalsSuite.zip
-    dest: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals"
-    mode: "0644"
+# get_url into a directory downloads every time, so skip it once the suite is
+# unpacked. Delete the directory to fetch a newer suite.
+- name: Check whether the Sysinternals Suite is unpacked
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals/PsExec.exe"
+  register: tools_sysinternals_installed
 
-- name: Unarchive the Sysinternals suite
-  ansible.builtin.unarchive:
-    src: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals/SysinternalsSuite.zip"
-    dest: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals"
-    remote_src: true
+- name: Download and unpack the Sysinternals Suite
+  when: not tools_sysinternals_installed.stat.exists
+  block:
+    - name: Download the Sysinternals Suite archive
+      ansible.builtin.get_url:
+        url: https://download.sysinternals.com/files/SysinternalsSuite.zip
+        dest: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals/SysinternalsSuite.zip"
+        mode: "0644"
 
-- name: Remove the Sysinternals archve
+    - name: Unarchive the Sysinternals suite
+      ansible.builtin.unarchive:
+        src: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals/SysinternalsSuite.zip"
+        dest: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals"
+        remote_src: true
+
+- name: Remove the Sysinternals archive
   ansible.builtin.file:
     path: "{{ ansible_facts['env']['HOME'] }}/Documents/tools/Sysinternals/SysinternalsSuite.zip"
     state: absent

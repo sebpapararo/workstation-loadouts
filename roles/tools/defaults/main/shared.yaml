@@ -24,14 +24,17 @@ tools_pip_packages: >-
   {{ tools_pip_packages_by_profile | dict2items | selectattr('key', 'in', selected_profiles)
      | map(attribute='value') | flatten | unique }}
 
+# Names as pipx lists them (lower case), or the pipx module reinstalls them on
+# every run. Tools installed from a URL are { name, source } dicts for the same
+# reason: name is what pipx lists, source what it installs from.
 tools_pipx_packages_by_profile:
   web:
     - clairvoyance
     - git-dumper
   inf:
-    - bloodyAD
+    - bloodyad
     - defaultcreds-cheat-sheet
-    - git+https://github.com/Pennyw0rth/NetExec
+    - { name: netexec, source: 'git+https://github.com/Pennyw0rth/NetExec' }
     - smbclientng
     - ssh-audit
     - penelope-shell-handler
@@ -57,6 +60,13 @@ tools_gem_packages_by_profile:
 tools_gem_packages: >-
   {{ tools_gem_packages_by_profile | dict2items | selectattr('key', 'in', selected_profiles)
      | map(attribute='value') | flatten | unique }}
+
+# Sent with every GitHub API request (latest-release lookups). Unauthenticated
+# requests are limited to 60 an hour per IP, which CI runners' shared IPs and a
+# few reruns can exhaust; with GITHUB_TOKEN set in the controller's environment
+# (CI does) the limit is 5,000.
+tools_github_api_headers: >-
+  {{ {'Authorization': 'Bearer ' ~ lookup('env', 'GITHUB_TOKEN')} if lookup('env', 'GITHUB_TOKEN') else {} }}
 
 tools_cargo_crates_by_profile:
   minimal:
@@ -103,6 +113,9 @@ tools_git_repos: >-
 # consumed by shared/bash.yaml.
 # See shared/_install_script.yaml for the schema. rustup, uv and nvm use the same
 # mechanism but are declared next to the surrounding logic in their own task files.
+# Scripts hosted in a git repo are pinned to a tag or commit, so an upstream
+# change to the script can't break a run; bump them deliberately. The scripts
+# still install the tool's latest release.
 tools_install_scripts_by_profile:
   vr:
     - name: pwndbg
@@ -113,14 +126,14 @@ tools_install_scripts_by_profile:
         - -t pwndbg-gdb
         - -t pwndbg-lldb
     - name: pwnellij
-      url: https://raw.githubusercontent.com/sebpapararo/pwnellij/master/scripts/install.sh
+      url: https://raw.githubusercontent.com/sebpapararo/pwnellij/00e2a68237caa09974d684c403535e14288d0f7e/scripts/install.sh
       creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/pwnellij"
   code-review:
     - name: opengrep
-      url: https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh
+      url: https://raw.githubusercontent.com/opengrep/opengrep/v2.2.0/install.sh
       creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/opengrep"
     - name: trufflehog
-      url: https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh
+      url: https://raw.githubusercontent.com/trufflesecurity/trufflehog/v3.100.2/scripts/install.sh
       creates: /usr/local/bin/trufflehog
       become: true
       args:

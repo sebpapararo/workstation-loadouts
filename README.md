@@ -14,7 +14,7 @@ Works on a Kali install with the Xfce desktop, with or without the installer's t
 ```bash
 sudo apt install -y pipx   # Kali: not included when the tool collections are unticked; Ubuntu: never included
 pipx ensurepath && exec "$SHELL"
-pipx install --include-deps ansible
+pipx install --include-deps 'ansible>=15.1,<16'   # the version CI tests with
 
 ansible-playbook site.yaml                       # minimal profile (prompts for sudo password)
 ansible-playbook site.yaml -e profiles=web,inf   # minimal + web + inf
@@ -121,6 +121,18 @@ Then limit the run to it. `-k` prompts for the SSH password; drop it if the host
 ```bash
 ansible-playbook site.yaml --limit kali-target -k -e profiles=web
 ```
+
+## Testing
+
+CI lints every push, and runs the playbook in Kali and Ubuntu 26.04 containers, for the `minimal` and `full` profiles, on pull requests, pushes to `main` and every Monday. Each run goes twice: the first must succeed and the second must change nothing. Tags that need a desktop session, a display manager or VMware (`desktop`, `xfce`, `gnome`, `autologin`, `shared_folder`) are skipped.
+
+Run the same test locally with Docker:
+
+```bash
+tests/container/run.sh ubuntu minimal   # or: kali, and any -e profiles value (default: full)
+```
+
+Set `GITHUB_TOKEN` (`GITHUB_TOKEN=$(gh auth token) tests/container/run.sh …`) to avoid GitHub's API rate limit for the latest-release lookups; the playbook sends it when set, on real runs too.
 
 ## Roadmap
 

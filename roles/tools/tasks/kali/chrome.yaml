@@ -1,14 +1,24 @@
 ---
+# Our repository only bootstraps the first install: Chrome's package then writes
+# its own google-chrome.sources (the same file, different contents) and keeps
+# it up to date, so managing it afterwards would fight Chrome on every run.
+- name: Check whether Google Chrome is installed
+  ansible.builtin.stat:
+    path: /usr/bin/google-chrome-stable
+  register: tools_chrome_installed
+
 - name: Install Google Chrome
   become: true
   block:
     - name: Add Google Chrome signing key
+      when: not tools_chrome_installed.stat.exists
       ansible.builtin.get_url:
         url: https://dl.google.com/linux/linux_signing_key.pub
         dest: /etc/apt/keyrings/google-chrome.asc
         mode: '0644'
 
     - name: Add Google Chrome APT repository
+      when: not tools_chrome_installed.stat.exists
       ansible.builtin.deb822_repository:
         name: google-chrome
         types: deb

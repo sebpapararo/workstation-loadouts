@@ -20,11 +20,14 @@
 - name: Install tools via pipx
   community.general.pipx:
     state: present
-    name: "{{ item }}"
+    name: "{{ item.name | default(item) }}"
+    source: "{{ item.source | default(omit) }}"
     install_deps: true
   environment:
     PATH: "{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{ ansible_facts['env']['PATH'] }}"
   loop: "{{ tools_pipx_packages }}"
+  loop_control:
+    label: "{{ item.name | default(item) }}"
 
 - name: Inject packages into existing virtual environments
   community.general.pipx:

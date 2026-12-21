@@ -9,6 +9,7 @@
     - name: Get latest nvm version
       ansible.builtin.uri:
         url: https://api.github.com/repos/nvm-sh/nvm/releases/latest
+        headers: "{{ tools_github_api_headers }}"
         return_content: true
       register: tools_nvm_version_response
       when: not tools_nvm_installed.stat.exists

@@ -5,6 +5,7 @@
     - name: Get latest checksec version from GitHub
       ansible.builtin.uri:
         url: https://api.github.com/repos/slimm609/checksec/releases/latest
+        headers: "{{ tools_github_api_headers }}"
         return_content: true
       register: tools_checksec_release
       changed_when: false
@@ -75,6 +76,7 @@
         - name: Get latest ligolo-ng version from GitHub
           ansible.builtin.uri:
             url: https://api.github.com/repos/nicocha30/ligolo-ng/releases/latest
+            headers: "{{ tools_github_api_headers }}"
             return_content: true
           register: tools_ligolng_versions
           changed_when: false
@@ -121,6 +123,7 @@
     - name: Get latest RustScan version from GitHub
       ansible.builtin.uri:
         url: https://api.github.com/repos/bee-san/rustscan/releases/latest
+        headers: "{{ tools_github_api_headers }}"
         return_content: true
       register: tools_rustscan_versions
       changed_when: false
@@ -155,6 +158,7 @@
     - name: Get latest dive version from GitHub
       ansible.builtin.uri:
         url: https://api.github.com/repos/wagoodman/dive/releases/latest
+        headers: "{{ tools_github_api_headers }}"
         return_content: true
       register: tools_dive_release
       changed_when: false

@@ -85,7 +85,10 @@
     # zellij refuses to do this over SSH or without a desktop session, judged
     # only by SSH_CLIENT/SSH_CONNECTION and DISPLAY. Blank the former and make
     # sure DISPLAY is set so remote runs work; nothing connects to the display.
+    # It also refuses inside any container (CI's test runs, distrobox, LXC),
+    # which can't be worked around, so skip it there.
     - name: Install the zellij desktop entry
+      when: ansible_facts['virtualization_type'] not in ['docker', 'podman', 'container', 'containerd', 'lxc']
       ansible.builtin.command:
         cmd: zellij setup --install-desktop-entry
         creates: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/dev.zellij.Zellij.desktop"

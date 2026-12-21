@@ -20,9 +20,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `wireshark` tag (`vr` profile): packet capture without root on both platforms, via wireshark-common's debconf answer and the `wireshark` group. Kali already set this up; Ubuntu didn't
 - `ll` and `llah` shell aliases, and `ls --color=auto` on both platforms
 - Platforms table in the README, and Platform columns for the system and tool tags
+- Terminal tools on both platforms: eza, btop, tldr (tealdeer), hexyl, xh and glow
+- `zsh` tag: 50k shared history without duplicates, Up/Down prefix history search, bat as the man pager, and `mkcd`, `extract` and `fcd` functions
+- `fzf` tag: Ctrl+T and Alt+C list files with fd and preview them with bat and eza
+- `tool_configs` tag: bat, fd, ripgrep and tealdeer configs, `bat`/`fd` links in `~/.local/bin`, and the tldr pages
+- `clipman` tag (Kali): Clipman's clipboard history on Super+V
+- **Container tests:** `tests/container/run.sh` runs the playbook twice in a Kali or Ubuntu container and fails if the first run errors or the second changes anything. A new Test workflow runs it for `minimal` and `full` on pull requests, pushes to `main` and every Monday
+- `requirements.yml` pinning the collections
+- GitHub API lookups send `GITHUB_TOKEN` when it is set, lifting the rate limit from 60 to 5,000 requests an hour
 
 ### Changed
 
+- **Breaking:** the `ls`/`ll`/`lla` aliases use eza, and `cat` is bat in plain style without a pager. The `grep` → `rg` and `find` → `fd` aliases are gone, because those tools take different flags
+- Ansible is pinned to `ansible>=15.1,<16` (and ansible-lint to `<27` in CI). Upstream installer scripts hosted in git (pwnellij, Opengrep, Trufflehog) are pinned to a tag or commit rather than a branch
 - **Restructure for more platforms:** each role's `tasks/main.yaml` now only dispatches to `tasks/<platform>/main.yaml`, the platform's complete recipe. Recipes import their own files plus reusable ones from `tasks/shared/`. Defaults moved to `defaults/main/` (`shared.yaml` plus one file per platform, with `<role>_<platform>_*` variables). Each platform has its own complete package lists: Ubuntu's leaves out CyberChef, name-that-hash and xrdp (which needs an Xorg session). New `panel` and `qterminal` tags
 - Platforms are detected by a `match` dict of facts in `platforms_supported`, ready for distributions whose names don't lowercase to the platform key (`Archlinux`) and for Windows (`os_family`)
 - **Breaking:** the `windows` tag is now `sysinternals` (`kali/windows.yaml` is now `kali/sysinternals.yaml`), so it isn't mistaken for a Windows platform
@@ -35,6 +45,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `.zshrc` blocks create the file if it is missing
 - The inventory uses `/usr/bin/python3` as the interpreter, which exists on both platforms
 - `zsh`, `vim`, `zsh-syntax-highlighting`, `zsh-autosuggestions` and `fonts-firacode` (the "Fira Code" family the Zellij config and Ghidra theme use, missing on Ubuntu) are installed explicitly, and on Ubuntu `dconf-cli` and `python3-psutil` (for the `dconf` module)
+
+### Fixed
+
+- Ubuntu `cloud` profile: the kubectl repository URL was missing a colon (`core:/stable:/vX.Y`), so the key download failed with 403
+- Kali `inf` profile: rusthound-ce failed to build from source without the Kerberos and libclang headers, now installed
+- The system locale is written through the `/etc/default/locale` → `/etc/locale.conf` symlink, instead of replacing the link and leaving the file systemd reads stale
+- Reruns no longer redo work: Nessus and the Sysinternals Suite download only when not installed, Nuclei's templates only on the first run, bloodyAD and NetExec are no longer reinstalled by pipx every time, and Chrome's APT source is left to Chrome after the first install, rather than both rewriting it on every run
+- The zellij desktop entry is skipped in containers, where zellij refuses to create it
 
 ## [2.0.0] - 10-12-2026
 

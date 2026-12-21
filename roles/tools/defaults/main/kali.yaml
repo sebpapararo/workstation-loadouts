@@ -26,6 +26,11 @@ tools_kali_apt_packages_by_profile:
     - xsstrike
   inf:
     - ntpsec
+    # Headers cargo needs to build rusthound-ce (shared.yaml's cargo crates),
+    # which has no prebuilt binaries: Kerberos for libgssapi-sys, libclang for
+    # its bindgen step.
+    - libkrb5-dev
+    - libclang-dev
     - bettercap
     - bloodhound
     - cupp

@@ -2,6 +2,7 @@
 - name: Get latest Obsidian version from GitHub
   ansible.builtin.uri:
     url: https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest
+    headers: "{{ tools_github_api_headers }}"
     return_content: true
   register: tools_git_obsidian_versions
   changed_when: false
