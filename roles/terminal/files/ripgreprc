@@ -1,0 +1,10 @@
+# ripgrep config, read because RIPGREP_CONFIG_PATH points here (~/.zshrc).
+# Case-insensitive unless the pattern has a capital letter.
+--smart-case
+# Search dotfiles too, but never inside .git or node_modules.
+--hidden
+--glob=!.git/
+--glob=!node_modules/
+# Truncate very long lines (minified JS) instead of flooding the terminal.
+--max-columns=200
+--max-columns-preview

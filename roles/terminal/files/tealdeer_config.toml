@@ -1,0 +1,4 @@
+# tealdeer (tldr) config.
+[updates]
+# Refresh the cached pages when they are older than auto_update_interval_hours.
+auto_update = true

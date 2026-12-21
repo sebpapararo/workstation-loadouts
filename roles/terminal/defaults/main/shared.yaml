@@ -4,6 +4,13 @@ terminal_apt_packages:
   - fd-find
   - ripgrep
   - fzf
+  - eza
+  - btop
+  # tldr: short worked examples per command. shared/tool_configs.yaml fetches
+  # its pages and turns on auto-update.
+  - tealdeer
+  - hexyl
+  - xh
   - vim
   - zsh
   # Sourced by Kali's stock .zshrc, and by ubuntu/shell.yaml on Ubuntu.

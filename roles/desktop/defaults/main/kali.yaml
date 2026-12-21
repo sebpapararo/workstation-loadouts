@@ -3,6 +3,12 @@
 desktop_kali_apt_packages:
   - kali-wallpapers-2024
 
+# Clipman, Xfce's clipboard history: kali-desktop-xfce already pulls it in and
+# autostarts its daemon. kali/clipman.yaml binds its history popup to this key.
+desktop_kali_clipman_apt_packages:
+  - xfce4-clipman-plugin
+desktop_kali_clipman_shortcut: <Super>v
+
 desktop_kali_wallpaper: /usr/share/backgrounds/kali/kali-metal-dark-16x9.png
 
 # Kali default panel plugins to remove, as "<id> <type>[ <launcher items>]"

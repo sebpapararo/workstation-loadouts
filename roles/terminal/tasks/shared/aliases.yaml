@@ -1,6 +1,9 @@
 ---
 # Debian family: bat and fd install as batcat and fdfind.
-- name: Add useful aliases to ~/.zshrc & source fzf
+# grep and find stay the real tools: rg and fd take different flags, so
+# aliasing them breaks "grep -rn" or "find -name ... -exec". Use rg and fd by
+# name. \ls or command cat bypass the aliases.
+- name: Add useful aliases to ~/.zshrc
   ansible.builtin.blockinfile:
     path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
     create: true
@@ -9,16 +12,21 @@
     append_newline: true
     prepend_newline: true
     block: |
-      alias ls='ls --color=auto'
-      alias ll='ls -l'
-      alias lla='ls -la'
-      alias llh='ls -lh'
-      alias llah='ls -lah'
-      alias nmap='sudo nmap'
-      alias cat='batcat'
+      # eza shows human-readable sizes by default (its -h means --header).
+      alias ls='eza --group-directories-first --icons=auto'
+      alias ll='eza -l --group-directories-first --icons=auto --git'
+      alias lla='eza -la --group-directories-first --icons=auto --git'
+      alias llh='ll'
+      alias llah='lla'
+      alias lt='eza --tree --level=2 --group-directories-first --icons=auto'
+      alias ltd='eza --tree --level=2 -D --icons=auto'
+      # Like plain cat, with syntax highlighting; bat (or batcat) for the full view.
+      alias cat='batcat --style=plain --paging=never'
       alias catp='batcat --style plain'
-      alias grep='rg'
-      alias nano='nano -l -m'
-      alias find='fdfind'
       alias fd='fdfind'
-      source <(fzf --zsh)
+      alias nmap='sudo nmap'
+      alias nano='nano -l -m'
+      alias ...='cd ../..'
+      alias ....='cd ../../..'
+      alias ports='ss -tulpn'
+      alias reload='exec zsh'
